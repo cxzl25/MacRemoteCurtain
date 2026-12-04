@@ -48,6 +48,7 @@ The menu bar shows one small curtain icon: open when idle, closed while blacked 
 | Auto / Black out now / Off | Mode |
 | Method: gamma / overlay window | Blackout method; switches immediately |
 | Detect VNC / Detect UU | Toggle each detector |
+| Project page | Opens this GitHub page |
 | Quit (restore screen) | Restores the screen and quits |
 
 When you're at the Mac and the screen is black, press **⌃⌥⌘B**.
@@ -72,7 +73,7 @@ In Screen Sharing **High Performance** mode, macOS streams a virtual display and
 - **DisplayLink** and some adapters ignore gamma, so use the overlay method there.
 - The **overlay** method depends on the capture side honoring `sharingType = .none`. On macOS 12 Screen Sharing it doesn't, and the remote view goes black. Use gamma instead.
 - **Login window**: not active before a user logs in.
-- **Testing so far**: the app was tested on macOS 26 (Apple Silicon) with Screen Sharing and UU Remote. On macOS 12.7 (Intel), only the gamma technique was checked with Screen Sharing, using a standalone prototype. Other macOS versions and hardware are untested. Bug reports are welcome.
+- **Testing so far**: macOS 26 (Apple Silicon) with Screen Sharing (standard and High Performance) and UU Remote, where both methods work. macOS 12.7 (Intel) with Screen Sharing, where gamma works and the overlay does not (see above). Other macOS versions and hardware are untested. Bug reports are welcome.
 
 ## Build from source
 

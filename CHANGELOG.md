@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Added
+- Menu item "Project page", which shows the version and opens the GitHub page.
+
+### Changed
+- README: added the test results from macOS 12.7 (Intel). Gamma works there; the overlay does not.
+
 ## [0.1.1] - 2026-12-04
 
 ### Added

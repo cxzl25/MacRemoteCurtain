@@ -290,11 +290,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let i = menu.addItem(withTitle: t, action: #selector(toggle(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k; i.state = defaults.bool(forKey: k) ? .on : .off
     }
     menu.addItem(.separator())
+    let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+    menu.addItem(withTitle: L("项目主页（v\(ver)）…", "Project page (v\(ver))…"), action: #selector(openHome), keyEquivalent: "").target = self
     menu.addItem(withTitle: L("退出（恢复屏幕）", "Quit (restore screen)"), action: #selector(quit), keyEquivalent: "q").target = self
   }
   @objc func setMode(_ s: NSMenuItem) { mode = Mode(rawValue: s.representedObject as! String)!; paused = false; tick() }
   @objc func setMethod(_ s: NSMenuItem) { blackMethod = Method(rawValue: s.representedObject as! String)!; if blackout.isOn { blackout.set(true) } }
   @objc func toggle(_ s: NSMenuItem) { let k = s.representedObject as! String; defaults.set(!defaults.bool(forKey: k), forKey: k); tick() }
+  @objc func openHome() { NSWorkspace.shared.open(URL(string: "https://github.com/cxzl25/MacRemoteCurtain")!) }
   @objc func quit() { blackout.set(false); NSApp.terminate(nil) }
 }
 
