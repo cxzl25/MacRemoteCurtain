@@ -2,6 +2,8 @@
 
 [![build](https://github.com/cxzl25/MacRemoteCurtain/actions/workflows/build.yml/badge.svg)](https://github.com/cxzl25/MacRemoteCurtain/actions/workflows/build.yml)
 
+<img src="Resources/AppIcon.png" width="128" align="right" alt="icon">
+
 **English** · [简体中文](README.zh-CN.md)
 
 **RemoteCurtain** is a tiny macOS menu-bar app that blacks out your Mac's **physical** screen while someone is remote-controlling it, so people near the desk can't see what you do. The remote side keeps seeing the desktop normally.
@@ -39,7 +41,7 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 
 ## Usage
 
-The menu-bar icon shows the state: `◻︎` idle, `◼︎ VNC` / `◼︎ UU` blacked out (and why), `⏸` paused by the hotkey.
+The menu-bar icon shows the state: a display outline when idle, a filled rectangle plus `VNC` / `UU` while blacked out (and why), and a pause icon when paused by the hotkey.
 
 | Menu item | What it does |
 |---|---|

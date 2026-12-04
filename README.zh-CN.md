@@ -1,5 +1,7 @@
 # MacRemoteCurtain
 
+<img src="Resources/AppIcon.png" width="128" align="right" alt="icon">
+
 [English](README.md) · **简体中文**
 
 **RemoteCurtain** 是一个 macOS 菜单栏小工具：Mac 被远程控制时，它让本机的**物理屏幕**黑屏，坐在电脑旁的人看不到你在做什么，远程那边照常能看到桌面。
@@ -37,7 +39,7 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 
 ## 使用
 
-菜单栏图标显示当前状态：`◻︎` 未黑屏，`◼︎ VNC` / `◼︎ UU` 黑屏中（后面是触发黑屏的远控方式），`⏸` 已用快捷键暂停。
+菜单栏图标显示当前状态：显示器轮廓表示未黑屏；实心方块加 `VNC` / `UU` 表示黑屏中，后面的字是触发黑屏的远控方式；暂停图标表示已用快捷键暂停。
 
 | 菜单项 | 作用 |
 |---|---|

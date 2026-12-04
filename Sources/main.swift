@@ -201,7 +201,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let wantFinal = want && !paused
     blackout.set(wantFinal)
     let src = [r.vnc ? "VNC" : nil, r.uu ? "UU" : nil].compactMap { $0 }.joined(separator: "+")
-    item.button?.title = (blackout.isOn ? "◼︎" : (paused ? "⏸" : "◻︎")) + (src.isEmpty ? "" : " " + src)
+    // 菜单栏图标：SF Symbols（模板图，自动适配深浅色）；取不到时退回文字符号
+    let (symbol, fallback) = blackout.isOn ? ("rectangle.fill", "◼︎") : (paused ? ("pause.rectangle", "⏸") : ("display", "◻︎"))
+    if let img = NSImage(systemSymbolName: symbol, accessibilityDescription: "RemoteCurtain") {
+      img.isTemplate = true
+      item.button?.image = img; item.button?.imagePosition = .imageLeft
+      item.button?.title = src.isEmpty ? "" : " " + src
+    } else {
+      item.button?.title = fallback + (src.isEmpty ? "" : " " + src)
+    }
   }
 
   // 每次打开菜单时重建

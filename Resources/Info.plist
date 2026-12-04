@@ -5,6 +5,7 @@
   <key>CFBundleIdentifier</key><string>io.github.cxzl25.RemoteCurtain</string>
   <key>CFBundleName</key><string>RemoteCurtain</string>
   <key>CFBundleDisplayName</key><string>RemoteCurtain</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>RemoteCurtain</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>

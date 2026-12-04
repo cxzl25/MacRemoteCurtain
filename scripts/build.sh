@@ -21,5 +21,6 @@ else
   xcrun swiftc -O -target $target Sources/main.swift -o "$BIN"
 fi
 sed "s/__VERSION__/$VERSION/g" Resources/Info.plist > "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources" && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 codesign --force --sign - "$APP"     # ad-hoc 签名（无 Apple 开发者账号）
 echo "built $APP  version=$VERSION  archs=$(lipo -archs "$BIN")"
