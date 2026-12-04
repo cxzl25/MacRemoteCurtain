@@ -47,9 +47,9 @@ The menu bar shows one small curtain icon: open when idle, closed while blacked 
 
 | Menu item | What it does |
 |---|---|
-| Auto / Black out now / Off | Mode |
-| Method: gamma / overlay window | Blackout method; switches immediately |
-| Detect VNC / Detect UU | Toggle each detector |
+| **Mode**: Auto / Black out now / Off | When to black out |
+| **Blackout method**: Gamma / Overlay window | Switches immediately |
+| **Detect**: VNC / Screen Sharing, UU Remote | Toggle each detector |
 | Launch at login | Off by default. Uses `SMAppService` on macOS 13+, with a LaunchAgent fallback |
 | Project page | Opens this GitHub page |
 | Quit (restore screen) | Restores the screen and quits |

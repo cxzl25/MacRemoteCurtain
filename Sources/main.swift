@@ -207,37 +207,53 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
 
   // 每次打开菜单时重建
+  /// 分组小标题：macOS 14+ 用系统 section header，更早系统用灰色小字的不可点项
+  func header(_ menu: NSMenu, _ title: String) {
+    if #available(macOS 14, *) { menu.addItem(NSMenuItem.sectionHeader(title: title)); return }
+    let i = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+    i.attributedTitle = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])
+    menu.addItem(i)
+  }
+  func option(_ menu: NSMenu, _ title: String, _ action: Selector?, _ value: Any? = nil, on: Bool) {
+    let i = menu.addItem(withTitle: title, action: action, keyEquivalent: ""); i.target = self; i.representedObject = value; i.state = on ? .on : .off
+  }
+
+  // 每次打开菜单时重建：状态 / 模式 / 黑屏方式 / 检测 / 开机启动 / 关于与退出
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
     let st = [remote.vnc ? L("VNC 已连接", "VNC connected") : nil, remote.uu ? L("UU远程 已连接", "UU Remote connected") : nil].compactMap { $0 }
     menu.addItem(withTitle: L("状态：", "Status: ") + (st.isEmpty ? L("无远程连接", "no remote session") : st.joined(separator: L("，", ", "))) + (blackout.isOn ? L(" · 黑屏中", " · blacked out") : ""), action: nil, keyEquivalent: "")
     if paused { menu.addItem(withTitle: L("已暂停黑屏（远程断开后自动恢复，或再按 ⌃⌥⌘B）", "Paused (resumes after the remote session ends, or press ⌃⌥⌘B)"), action: nil, keyEquivalent: "") }
+    if physicalDisplays().isEmpty { menu.addItem(withTitle: L("当前无物理屏在线（如高性能模式），无需遮挡", "No physical display online (e.g. High Performance mode), nothing to cover"), action: nil, keyEquivalent: "") }
     menu.addItem(withTitle: L("快捷键 ⌃⌥⌘B：退出黑屏 / 恢复", "Hotkey ⌃⌥⌘B: exit blackout / resume"), action: nil, keyEquivalent: "")
-    let phys = physicalDisplays().count
-    if phys == 0 { menu.addItem(withTitle: L("当前无物理屏在线（如高性能模式），无需遮挡", "No physical display online (e.g. High Performance mode), nothing to cover"), action: nil, keyEquivalent: "") }
-    menu.addItem(.separator())
+
+    menu.addItem(.separator()); header(menu, L("模式", "Mode"))
     for (m, t) in [(Mode.auto, L("自动（检测到远程时黑屏）", "Auto (black out during remote sessions)")), (.on, L("立即黑屏", "Black out now")), (.off, L("关闭", "Off"))] {
-      let i = menu.addItem(withTitle: t, action: #selector(setMode(_:)), keyEquivalent: ""); i.target = self; i.representedObject = m.rawValue; i.state = mode == m ? .on : .off
+      option(menu, t, #selector(setMode(_:)), m.rawValue, on: mode == m)
     }
-    menu.addItem(.separator())
+
+    menu.addItem(.separator()); header(menu, L("黑屏方式", "Blackout method"))
     // macOS 12 及以下的屏幕共享不跳过 sharingType=.none 窗口（Intel macOS 12.7 实测），遮罩方式远程端也会变黑
     let oldOS = ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 13
-    let windowTitle = L("方式：遮罩窗口", "Method: overlay window") + (oldOS ? L("（本系统的屏幕共享不支持）", " (not supported by Screen Sharing on this macOS)") : "")
-    for (m, t) in [(Method.gamma, L("方式：gamma 置零（推荐）", "Method: gamma (recommended)")), (.window, windowTitle)] {
-      let i = menu.addItem(withTitle: t, action: #selector(setMethod(_:)), keyEquivalent: ""); i.target = self; i.representedObject = m.rawValue; i.state = blackMethod == m ? .on : .off
+    let windowTitle = L("遮罩窗口", "Overlay window") + (oldOS ? L("（本系统的屏幕共享不支持）", " (not supported by Screen Sharing on this macOS)") : "")
+    for (m, t) in [(Method.gamma, L("gamma 置零（推荐）", "Gamma (recommended)")), (.window, windowTitle)] {
+      option(menu, t, #selector(setMethod(_:)), m.rawValue, on: blackMethod == m)
     }
-    menu.addItem(.separator())
+
+    menu.addItem(.separator()); header(menu, L("检测", "Detect"))
     let ports = vncPorts.sorted().map(String.init).joined(separator: ",")
-    for (k, t) in [("detectVNC", L("检测 VNC（端口 \(ports)，来自 /etc/services）", "Detect VNC (port \(ports), from /etc/services)")), ("detectUU", L("检测 UU远程", "Detect UU Remote"))] {
-      let i = menu.addItem(withTitle: t, action: #selector(toggle(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k; i.state = defaults.bool(forKey: k) ? .on : .off
+    for (k, t) in [("detectVNC", L("VNC / 屏幕共享（端口 \(ports)）", "VNC / Screen Sharing (port \(ports))")), ("detectUU", L("UU远程", "UU Remote"))] {
+      option(menu, t, #selector(toggle(_:)), k, on: defaults.bool(forKey: k))
     }
+
     menu.addItem(.separator())
-    let login = menu.addItem(withTitle: LoginItem.appInApplications ? L("开机启动", "Launch at login")
-                                                                  : L("开机启动（请先把 app 移到「应用程序」）", "Launch at login (move the app to Applications first)"),
-                             action: LoginItem.appInApplications ? #selector(toggleLogin) : nil, keyEquivalent: "")
-    login.target = self; login.state = LoginItem.isEnabled ? .on : .off
+    option(menu, LoginItem.appInApplications ? L("开机启动", "Launch at login")
+                                             : L("开机启动（请先把 app 移到「应用程序」）", "Launch at login (move the app to Applications first)"),
+           LoginItem.appInApplications ? #selector(toggleLogin) : nil, on: LoginItem.isEnabled)
+
+    menu.addItem(.separator())
     let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-    menu.addItem(withTitle: L("项目主页（v\(ver)）…", "Project page (v\(ver))…"), action: #selector(openHome), keyEquivalent: "").target = self
+    option(menu, L("项目主页（v\(ver)）…", "Project page (v\(ver))…"), #selector(openHome), on: false)
     menu.addItem(withTitle: L("退出（恢复屏幕）", "Quit (restore screen)"), action: #selector(quit), keyEquivalent: "q").target = self
   }
   @objc func setMode(_ s: NSMenuItem) { mode = Mode(rawValue: s.representedObject as! String)!; paused = false; tick() }
