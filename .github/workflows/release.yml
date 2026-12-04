@@ -1,0 +1,27 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Package dmg
+        run: VERSION=${GITHUB_REF_NAME#v} scripts/package-dmg.sh
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DMG=$(ls build/RemoteCurtain-*.dmg)
+          SHA=$(cut -d' ' -f1 "$DMG.sha256")
+          cat > notes.md <<NOTES
+          Universal (Apple Silicon + Intel), macOS 11+. Ad-hoc signed, not notarized — see README for how to open it the first time.
+
+          SHA-256: \`$SHA\`
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" --title "RemoteCurtain $GITHUB_REF_NAME" --notes-file notes.md

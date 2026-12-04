@@ -1,0 +1,93 @@
+# MacRemoteCurtain
+
+[![build](https://github.com/cxzl25/MacRemoteCurtain/actions/workflows/build.yml/badge.svg)](https://github.com/cxzl25/MacRemoteCurtain/actions/workflows/build.yml)
+
+**English** · [简体中文](README.zh-CN.md)
+
+**RemoteCurtain** is a tiny macOS menu-bar app that blacks out your Mac's **physical** screen while someone is remote-controlling it, so people near the desk can't see what you do. The remote side keeps seeing the desktop normally.
+
+It works on top of the remote tools you already use; it is not a remote-desktop server itself.
+
+- **macOS Screen Sharing / VNC** (standard and High Performance mode)
+- **NetEase UU Remote (网易UU远程)**: a pure-black alternative to its built-in privacy screensaver, which shows a logo on the free plan
+
+## Features
+
+- **Auto mode**: blacks out when a remote session is detected; restores 6 s after it ends.
+- **Two blackout methods**:
+  - **Gamma (default)**: sets every physical display's gamma table to zero. Screen capture reads the frame before gamma is applied, so the remote view is unaffected, whatever capture API the remote tool uses.
+  - **Overlay window**: a black full-screen window marked `sharingType = .none`, so capture APIs that honor it (e.g. ScreenCaptureKit) skip it.
+- **Hotkey ⌃⌥⌘B**: exits the blackout immediately (pauses until the current remote session ends); press again to resume.
+- **Multi-display**, display hot-plug, sleep/wake.
+- **f.lux / Night Shift friendly**: re-applies black within 0.1 s if another app rewrites gamma, and restores your original color tables afterwards.
+- **No permissions required**: no Screen Recording, no Accessibility.
+
+## Install
+
+1. Download `RemoteCurtain-x.y.z.dmg` from [Releases](https://github.com/cxzl25/MacRemoteCurtain/releases). It is a universal build (Apple Silicon + Intel) for macOS 11 or later.
+2. Drag **RemoteCurtain** to Applications.
+3. The app is **ad-hoc signed and not notarized** (no paid Apple developer account), so Gatekeeper blocks the first launch. Either right-click the app → **Open**, or run:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/RemoteCurtain.app
+   ```
+4. Optional: add it to **System Settings → General → Login Items** to start at login.
+
+Verify the download with the SHA-256 published on the release page:
+```bash
+shasum -a 256 RemoteCurtain-x.y.z.dmg
+```
+
+## Usage
+
+The menu-bar icon shows the state: `◻︎` idle, `◼︎ VNC` / `◼︎ UU` blacked out (and why), `⏸` paused by the hotkey.
+
+| Menu item | What it does |
+|---|---|
+| Auto / Black out now / Off | Mode |
+| Method: gamma / overlay window | Blackout method; switches immediately |
+| Detect VNC / Detect UU | Toggle each detector |
+| Quit (restore screen) | Restores the screen and quits |
+
+When you're at the Mac and the screen is black, press **⌃⌥⌘B**.
+
+The menu follows your system language (Chinese or English).
+
+## How detection works
+
+| Remote tool | Signal | Notes |
+|---|---|---|
+| Screen Sharing / VNC | An `ESTABLISHED` TCP connection on the local VNC port | The port is looked up in `/etc/services` (`vnc-server` / `rfb`), the same way `com.apple.screensharing` does, so a custom port is picked up automatically; it falls back to 5900. Third-party VNC servers with their own port setting are not detected |
+| UU Remote | Its host process `UURemote.app/.../UURemoteServer` holds UDP sockets | On one machine: 8–9 sockets during a session and 0 when idle. This is UU's current, undocumented behavior and may change with UU updates |
+
+Detection runs every 2 s with `netstat`, `pgrep` and `lsof`. It costs well under 0.1% CPU.
+
+In Screen Sharing **High Performance** mode, macOS streams a virtual display and the physical displays go offline. RemoteCurtain leaves virtual displays alone, because blacking them out would black out the remote view too.
+
+## Limitations
+
+- **Only the picture is hidden.** Local keyboard and mouse still work, and anyone who knows ⌃⌥⌘B can lift the blackout.
+- **The backlight stays on** in gamma mode; the screen is black, not off.
+- **DisplayLink** and some adapters ignore gamma, so use the overlay method there.
+- The **overlay** method depends on the capture side honoring `sharingType = .none`. On macOS 12 Screen Sharing it doesn't, and the remote view goes black. Use gamma instead.
+- **Login window**: not active before a user logs in.
+- **Testing so far**: the app was tested on macOS 26 (Apple Silicon) with Screen Sharing and UU Remote. On macOS 12.7 (Intel), only the gamma technique was checked with Screen Sharing, using a standalone prototype. Other macOS versions and hardware are untested. Bug reports are welcome.
+
+## Build from source
+
+```bash
+scripts/build.sh               # native arch, needs Xcode Command Line Tools → build/RemoteCurtain.app
+scripts/build.sh --universal   # arm64 + x86_64, needs full Xcode
+scripts/package-dmg.sh         # universal .dmg + .sha256
+```
+
+Pushing a `v*` tag builds the universal dmg on GitHub Actions and attaches it to a release.
+
+## Related
+
+- [MacGate](https://github.com/0xPiPo/MacGate): a full RDP server for macOS with its own curtain mode (DDC monitor standby and local input blocking). Use it if you'd rather switch to RDP.
+
+## License
+
+[MIT](LICENSE)
+
+*UU Remote / 网易UU远程 is a trademark of NetEase. This project is not affiliated with NetEase or Apple.*
