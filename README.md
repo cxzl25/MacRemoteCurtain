@@ -58,6 +58,44 @@ When you're at the Mac and the screen is black, press **⌃⌥⌘B**.
 
 The menu follows your system language (Chinese or English).
 
+## How it works
+
+Both methods rely on one fact: the picture on your display and the picture a remote tool captures go down different paths in macOS. RemoteCurtain changes one path and leaves the other alone.
+
+```
+app windows
+    │
+    ▼
+WindowServer compositor (stacks all windows into a frame)
+    ├────────► capture: ScreenCaptureKit / Screen Sharing / UU / screenshots
+    ▼
+framebuffer
+    │
+    ▼
+display pipeline: gamma lookup table  ◄── method 1 zeroes this
+    │
+    ▼
+physical display
+```
+
+**Gamma (default).** Before pixels reach the display, the GPU maps every color value through a per-display gamma table. This is the same table f.lux and Night Shift change. RemoteCurtain sets the table to output 0 for every input, so the display shows black. Capture reads the frame *before* the gamma table, which is why screenshots don't pick up f.lux's tint. The remote view is unaffected, whatever capture API the remote tool uses. RemoteCurtain saves the original tables and restores them when it lifts the blackout, and re-applies black within 0.1 s if another app rewrites them. Changing gamma cannot damage hardware: it is the same as showing a black image.
+
+**Overlay window.** A borderless black window per display, above everything (`CGShieldingWindowLevel() + 1`), click-through, with `sharingType = .none`. The compositor draws it on the display, while capture APIs that honor `sharingType` (such as ScreenCaptureKit) leave it out. UU Remote's own privacy screen works the same way.
+
+| | Gamma | Overlay window |
+|---|---|---|
+| Where it acts | display pipeline | compositor |
+| Remote view stays normal because | capture happens before gamma | capture excludes the window |
+| Depends on the remote tool | no | yes, it must honor `sharingType` |
+| macOS 12 Screen Sharing | ✅ | ❌ |
+| DisplayLink displays | ❌ | ✅ |
+| f.lux / Night Shift | both write gamma; handled | no conflict |
+| Backlight | stays on | stays on |
+
+In Screen Sharing High Performance mode, macOS streams a virtual display (vendor `aapl`) and takes the physical displays offline. Both methods skip virtual displays, because blacking one out would black out the remote view.
+
+If the app quits, the screen is restored. That holds even if it crashes or is force-killed: when a process exits, macOS reverts its gamma changes and removes its windows. Both were tested with `kill -9` on macOS 26. If the screen ever stays black, relaunch the app and choose Off, or log out and back in.
+
 ## How detection works
 
 | Remote tool | Signal | Notes |

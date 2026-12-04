@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Changed
+- README: added a "How it works" section that explains the gamma and overlay methods, with a comparison table.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
