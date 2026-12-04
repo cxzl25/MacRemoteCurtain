@@ -48,8 +48,8 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 | **模式**：自动 / 立即黑屏 / 关闭 | 什么时候黑屏 |
 | **黑屏方式**：gamma 置零 / 遮罩窗口 | 切换后立即生效 |
 | **检测**：VNC / 屏幕共享、UU远程 | 单独开关每种检测 |
-| 开机启动 | 默认关闭。macOS 13+ 用 `SMAppService`，不可用时退回 LaunchAgent |
-| 项目主页 | 打开本项目的 GitHub 页面 |
+| **通用**：开机启动 | 默认关闭。macOS 13+ 用 `SMAppService`，不可用时退回 LaunchAgent |
+| 关于 RemoteCurtain | 显示版本号，打开本项目的 GitHub 页面 |
 | 退出（恢复屏幕） | 恢复屏幕并退出 |
 
 人在电脑前、屏幕是黑的时候，按 **⌃⌥⌘B**。

@@ -218,7 +218,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let i = menu.addItem(withTitle: title, action: action, keyEquivalent: ""); i.target = self; i.representedObject = value; i.state = on ? .on : .off
   }
 
-  // 每次打开菜单时重建：状态 / 模式 / 黑屏方式 / 检测 / 开机启动与项目主页 / 退出
+  // 每次打开菜单时重建：状态 / 模式 / 黑屏方式 / 检测 / 通用 / 关于 / 退出
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
     let st = [remote.vnc ? L("VNC 已连接", "VNC connected") : nil, remote.uu ? L("UU远程 已连接", "UU Remote connected") : nil].compactMap { $0 }
@@ -246,12 +246,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       option(menu, t, #selector(toggle(_:)), k, on: defaults.bool(forKey: k))
     }
 
-    menu.addItem(.separator())
+    menu.addItem(.separator()); header(menu, L("通用", "General"))
     option(menu, LoginItem.appInApplications ? L("开机启动", "Launch at login")
                                              : L("开机启动（请先把 app 移到「应用程序」）", "Launch at login (move the app to Applications first)"),
            LoginItem.appInApplications ? #selector(toggleLogin) : nil, on: LoginItem.isEnabled)
+
+    menu.addItem(.separator())
     let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-    option(menu, L("项目主页（v\(ver)）…", "Project page (v\(ver))…"), #selector(openHome), on: false)
+    option(menu, L("关于 RemoteCurtain（v\(ver)）…", "About RemoteCurtain (v\(ver))…"), #selector(openHome), on: false)   // 打开 GitHub 项目主页
 
     menu.addItem(.separator())   // 退出单独一组放最后（macOS 惯例，避免误点）
     menu.addItem(withTitle: L("退出（恢复屏幕）", "Quit (restore screen)"), action: #selector(quit), keyEquivalent: "q").target = self

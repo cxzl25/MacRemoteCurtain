@@ -50,8 +50,8 @@ The menu bar shows one small curtain icon: open when idle, closed while blacked 
 | **Mode**: Auto / Black out now / Off | When to black out |
 | **Blackout method**: Gamma / Overlay window | Switches immediately |
 | **Detect**: VNC / Screen Sharing, UU Remote | Toggle each detector |
-| Launch at login | Off by default. Uses `SMAppService` on macOS 13+, with a LaunchAgent fallback |
-| Project page | Opens this GitHub page |
+| **General**: Launch at login | Off by default. Uses `SMAppService` on macOS 13+, with a LaunchAgent fallback |
+| About RemoteCurtain | Shows the version and opens this GitHub page |
 | Quit (restore screen) | Restores the screen and quits |
 
 When you're at the Mac and the screen is black, press **⌃⌥⌘B**.
