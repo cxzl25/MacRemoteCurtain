@@ -41,7 +41,7 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 
 ## Usage
 
-The menu bar shows one small icon: an outlined rectangle when idle, a filled one while blacked out, and a pause icon when paused by the hotkey. Open the menu or hover over the icon to see which remote session triggered it.
+The menu bar shows one small curtain icon: open when idle, closed while blacked out, and open with a pause sign when paused by the hotkey. Open the menu or hover over the icon to see which remote session triggered it.
 
 | Menu item | What it does |
 |---|---|
