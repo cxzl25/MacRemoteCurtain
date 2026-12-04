@@ -41,6 +41,8 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 
 ## Usage
 
+<img src="docs/images/menubar-icons.png" width="600" alt="Menu-bar icon states: idle, blacked out, paused">
+
 The menu bar shows one small curtain icon: open when idle, closed while blacked out, and open with a pause sign when paused by the hotkey. Open the menu or hover over the icon to see which remote session triggered it.
 
 | Menu item | What it does |
