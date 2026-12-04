@@ -138,7 +138,7 @@ final class Blackout {
 
 // MARK: - 菜单栏
 final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
-  let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+  let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
   let blackout = Blackout()
   var remote = (vnc: false, uu: false)
   var lastSeen = Date.distantPast
@@ -201,15 +201,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let wantFinal = want && !paused
     blackout.set(wantFinal)
     let src = [r.vnc ? "VNC" : nil, r.uu ? "UU" : nil].compactMap { $0 }.joined(separator: "+")
-    // 菜单栏图标：SF Symbols（模板图，自动适配深浅色）；取不到时退回文字符号
-    let (symbol, fallback) = blackout.isOn ? ("rectangle.fill", "◼︎") : (paused ? ("pause.rectangle", "⏸") : ("display", "◻︎"))
-    if let img = NSImage(systemSymbolName: symbol, accessibilityDescription: "RemoteCurtain") {
+    // 菜单栏只放一个小图标（SF Symbols 模板图，自动适配深浅色）；连接来源在菜单状态行里看
+    let (symbol, fallback) = blackout.isOn ? ("rectangle.inset.filled", "◼︎") : (paused ? ("pause.rectangle", "⏸") : ("rectangle", "◻︎"))
+    let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
+    if let img = (NSImage(systemSymbolName: symbol, accessibilityDescription: "RemoteCurtain")
+                  ?? NSImage(systemSymbolName: "rectangle.fill", accessibilityDescription: "RemoteCurtain"))?.withSymbolConfiguration(cfg) {
       img.isTemplate = true
-      item.button?.image = img; item.button?.imagePosition = .imageLeft
-      item.button?.title = src.isEmpty ? "" : " " + src
+      item.button?.image = img; item.button?.title = ""
     } else {
-      item.button?.title = fallback + (src.isEmpty ? "" : " " + src)
+      item.button?.image = nil; item.button?.title = fallback
     }
+    item.button?.toolTip = "RemoteCurtain" + (src.isEmpty ? "" : " · " + src)
   }
 
   // 每次打开菜单时重建

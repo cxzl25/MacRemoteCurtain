@@ -41,7 +41,7 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 
 ## Usage
 
-The menu-bar icon shows the state: a display outline when idle, a filled rectangle plus `VNC` / `UU` while blacked out (and why), and a pause icon when paused by the hotkey.
+The menu bar shows one small icon: an outlined rectangle when idle, a filled one while blacked out, and a pause icon when paused by the hotkey. Open the menu or hover over the icon to see which remote session triggered it.
 
 | Menu item | What it does |
 |---|---|
