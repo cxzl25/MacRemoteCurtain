@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-04
+
 ### Added
 - Menu item "Project page", which shows the version and opens the GitHub page.
 - On macOS 12 and earlier, the overlay method is labeled as not supported by Screen Sharing.
@@ -36,6 +38,7 @@ All notable changes to this project are documented here. The format is based on 
 - Multi-display support, including mirrored displays.
 - Universal (arm64 + x86_64) dmg built on GitHub Actions.
 
-[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/cxzl25/MacRemoteCurtain/releases/tag/v0.1.0
