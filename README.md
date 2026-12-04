@@ -63,7 +63,9 @@ The menu follows your system language (Chinese or English).
 | Remote tool | Signal | Notes |
 |---|---|---|
 | Screen Sharing / VNC | An `ESTABLISHED` TCP connection on the local VNC port | The port is looked up in `/etc/services` (`vnc-server` / `rfb`), the same way `com.apple.screensharing` does, so a custom port is picked up automatically; it falls back to 5900. Third-party VNC servers with their own port setting are not detected |
-| UU Remote | Its host process `UURemote.app/.../UURemoteServer` holds UDP sockets | On one machine: 8–9 sockets during a session and 0 when idle. This is UU's current, undocumented behavior and may change with UU updates |
+| UU Remote | Its host process `UURemote.app/.../UURemoteServer` holds ≥ 3 UDP sockets and ≥ 2 established TCP connections, on two checks in a row | On one machine: 8–9 UDP and 5–11 TCP during a session, and 0 UDP and 1 TCP when idle (with brief UDP blips). This is UU's current, undocumented behavior and may change with UU updates |
+
+State changes are logged to `~/Library/Logs/RemoteCurtain.log` (menu → Open log…), which helps diagnose false detections.
 
 Detection runs every 2 s with `netstat`, `pgrep` and `lsof`. It costs well under 0.1% CPU.
 

@@ -43,7 +43,8 @@ The local machine may only have Command Line Tools. Then `--universal` fails on 
 - **Never hammer gamma.** If a display reads back non-zero after a write, it is marked unsupported and skipped. Rewriting gamma every 0.1 s on a virtual display caused cursor misalignment in VNC.
 - **Restore the user's gamma.** Save each display's table before zeroing it and write it back afterwards, so f.lux / Night Shift keep their tint. Fall back to `CGDisplayRestoreColorSyncSettings()`.
 - **VNC port** comes from `/etc/services` via `getservbyname("vnc-server" | "rfb")`, which is how `com.apple.screensharing` gets it. Don't hard-code 5900.
-- **UU detection** checks for UDP sockets on `UURemote.app/Contents/Helpers/UURemoteServer`: 8–9 sockets in a session, 0 when idle, on one machine. This is undocumented behavior, so keep it easy to switch off.
+- **UU detection** counts sockets on `UURemote.app/Contents/Helpers/UURemoteServer`. A session means ≥ 3 UDP and ≥ 2 established TCP, on 2 checks in a row. Observed on one machine: 8–9 UDP / 5–11 TCP in a session, and 0 UDP / 1 TCP idle with brief UDP blips. Plain "any UDP" caused false blackouts. This is undocumented behavior, so keep it easy to switch off.
+- **Log** state changes (not every tick) to `~/Library/Logs/RemoteCurtain.log` with the counts that drove the decision.
 - **Hotkey** ⌃⌥⌘B uses Carbon `RegisterEventHotKey`, which needs no Accessibility permission.
 - **Every user-facing string uses `L("中文", "English")`.** The menu follows the system language.
 - Minimum macOS 11 (arm64) and 10.15 (x86_64). Always pass `-target` to `swiftc`. Its default deployment target is the host OS.

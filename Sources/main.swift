@@ -47,14 +47,33 @@ func vncActive() -> Bool {
   }
   return false
 }
-/// UU远程：被控端进程 UURemoteServer 持有 UDP 套接字（实测被控中 8~9 个，断开后 0）
-func uuActive() -> Bool {
+/// UU远程 被控端进程 UURemoteServer 的套接字数量（实测：被控中 UDP 8~9、已建立 TCP 5~11；空闲 UDP 0、TCP 1）
+struct UUSockets { var udp = 0, tcp = 0
+  /// 空闲时偶尔会短暂出现少量 UDP（误判来源），所以要求 UDP 与 TCP 都达到阈值
+  var looksActive: Bool { udp >= 3 && tcp >= 2 }
+}
+func uuSockets() -> UUSockets? {
   let pids = run("/usr/bin/pgrep", ["-f", "UURemote.app/Contents/Helpers/UURemoteServer"]).split(separator: "\n")
+  guard !pids.isEmpty else { return nil }
+  var r = UUSockets()
   for pid in pids {
-    let out = run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(pid), "-i", "UDP"])
-    if out.split(separator: "\n").count > 1 { return true }   // 第一行是表头
+    for line in run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(pid), "-i"]).split(separator: "\n").dropFirst() {
+      if line.contains(" UDP ") { r.udp += 1 } else if line.contains("ESTABLISHED") { r.tcp += 1 }
+    }
   }
-  return false
+  return r
+}
+
+// MARK: - 日志（~/Library/Logs/RemoteCurtain.log，只记状态变化）
+let logURL = URL(fileURLWithPath: NSHomeDirectory() + "/Library/Logs/RemoteCurtain.log")
+func log(_ msg: String) {
+  let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+  let line = "\(f.string(from: Date())) \(msg)\n"
+  if let h = try? FileHandle(forWritingTo: logURL) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
+  else { try? line.write(to: logURL, atomically: true, encoding: .utf8) }
+  // 超过 1MB 截断为后一半
+  if let size = (try? FileManager.default.attributesOfItem(atPath: logURL.path)[.size] as? Int) ?? nil, size > 1_000_000,
+     let d = try? Data(contentsOf: logURL) { try? d.suffix(size / 2).write(to: logURL) }
 }
 
 // MARK: - 显示器
@@ -145,9 +164,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   /// 快捷键 ⌃⌥⌘B 退出黑屏后置为 true；远程全部断开后自动清除（下次远程连接照常黑屏），再按一次也可恢复
   var paused = false
   var hotKeyRef: EventHotKeyRef?
+  var uuStreak = 0
+  var lastUU: UUSockets?
   let queue = DispatchQueue(label: "detect")
 
   func applicationDidFinishLaunching(_ n: Notification) {
+    log("started v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")")
     let menu = NSMenu(); menu.delegate = self; item.menu = menu
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
       self?.blackout.displaysChanged()
@@ -172,6 +194,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
   /// 黑屏中：立即退出黑屏（「立即黑屏」切回「自动」，「自动」则暂停到本次远程断开）；已暂停：再按恢复
   func hotKeyPressed() {
+    log("hotkey pressed (blackout=\(blackout.isOn), paused=\(paused))")
     if blackout.isOn {
       if mode == .on { mode = .auto }
       paused = true
@@ -184,8 +207,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   func tick() {
     let dv = defaults.bool(forKey: "detectVNC"), du = defaults.bool(forKey: "detectUU")
     queue.async {
-      let r = (vnc: dv && vncActive(), uu: du && uuActive())
-      DispatchQueue.main.async { self.apply(r) }
+      let vnc = dv && vncActive()
+      let uuS = du ? uuSockets() : nil
+      DispatchQueue.main.async {
+        // UU 需连续两次（约 4 秒）都像被控才算连上，过滤空闲时的短暂 UDP
+        let hit = uuS?.looksActive ?? false
+        self.uuStreak = hit ? self.uuStreak + 1 : 0
+        let uu = self.uuStreak >= 2
+        if let u = uuS, (u.udp > 0) != (self.lastUU?.udp ?? 0 > 0) || hit != (self.lastUU?.looksActive ?? false) {
+          log("UU sockets udp=\(u.udp) tcp=\(u.tcp) looksActive=\(hit)")
+        }
+        self.lastUU = uuS
+        if vnc != self.remote.vnc || uu != self.remote.uu { log("remote vnc=\(vnc) uu=\(uu)") }
+        self.apply((vnc: vnc, uu: uu))
+      }
     }
   }
   func apply(_ r: (vnc: Bool, uu: Bool)) {
@@ -199,6 +234,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     if mode == .auto && !want { paused = false }   // 远程都断开了，暂停自动失效
     let wantFinal = want && !paused
+    if wantFinal != blackout.isOn { log("blackout \(wantFinal ? "ON" : "OFF") mode=\(mode.rawValue) method=\(blackMethod.rawValue) paused=\(paused)") }
     blackout.set(wantFinal)
     let src = [r.vnc ? "VNC" : nil, r.uu ? "UU" : nil].compactMap { $0 }.joined(separator: "+")
     // 菜单栏小图标：帘子拉开 = 未黑屏，合上 = 黑屏中，拉开+暂停 = 已暂停（模板图，自动适配深浅色）
@@ -253,6 +289,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     menu.addItem(.separator())
     let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+    option(menu, L("打开日志…", "Open log…"), #selector(openLog), on: false)
     option(menu, L("关于 RemoteCurtain（v\(ver)）…", "About RemoteCurtain (v\(ver))…"), #selector(openHome), on: false)   // 打开 GitHub 项目主页
 
     menu.addItem(.separator())   // 退出单独一组放最后（macOS 惯例，避免误点）
@@ -266,6 +303,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let al = NSAlert(); al.messageText = L("设置开机启动失败", "Couldn't change launch at login"); al.informativeText = error.localizedDescription
       NSApp.activate(ignoringOtherApps: true); al.runModal()
     }
+  }
+  @objc func openLog() {
+    if !FileManager.default.fileExists(atPath: logURL.path) { log("log created") }
+    NSWorkspace.shared.open(logURL)
   }
   @objc func openHome() { NSWorkspace.shared.open(URL(string: "https://github.com/cxzl25/MacRemoteCurtain")!) }
   @objc func quit() { blackout.set(false); NSApp.terminate(nil) }
