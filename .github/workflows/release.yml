@@ -18,10 +18,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           DMG=$(ls build/RemoteCurtain-*.dmg)
-          SHA=$(cut -d' ' -f1 "$DMG.sha256")
-          cat > notes.md <<NOTES
-          Universal (Apple Silicon + Intel), macOS 11+. Ad-hoc signed, not notarized — see README for how to open it the first time.
-
-          SHA-256: \`$SHA\`
-          NOTES
+          scripts/release-notes.sh "${GITHUB_REF_NAME#v}" "$DMG" > notes.md
           gh release create "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" --title "RemoteCurtain $GITHUB_REF_NAME" --notes-file notes.md
