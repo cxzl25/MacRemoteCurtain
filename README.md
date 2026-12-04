@@ -32,7 +32,7 @@ It works on top of the remote tools you already use; it is not a remote-desktop 
    ```bash
    xattr -dr com.apple.quarantine /Applications/RemoteCurtain.app
    ```
-4. Optional: add it to **System Settings → General → Login Items** to start at login.
+4. Optional: turn on **Launch at login** in the menu. It is off by default. Menu-bar apps are not reopened by macOS's "Reopen windows when logging back in", so without this option the app won't come back after a restart. On macOS 13 and later the system shows a "Login item added" notification. The option is available only when the app is in Applications.
 
 Verify the download with the SHA-256 published on the release page:
 ```bash
@@ -50,6 +50,7 @@ The menu bar shows one small curtain icon: open when idle, closed while blacked 
 | Auto / Black out now / Off | Mode |
 | Method: gamma / overlay window | Blackout method; switches immediately |
 | Detect VNC / Detect UU | Toggle each detector |
+| Launch at login | Off by default. Uses `SMAppService` on macOS 13+, with a LaunchAgent fallback |
 | Project page | Opens this GitHub page |
 | Quit (restore screen) | Restores the screen and quits |
 
@@ -82,7 +83,8 @@ In Screen Sharing **High Performance** mode, macOS streams a virtual display and
 ```bash
 scripts/build.sh               # native arch, needs Xcode Command Line Tools → build/RemoteCurtain.app
 scripts/build.sh --universal   # arm64 + x86_64, needs full Xcode
-scripts/package-dmg.sh         # universal .dmg + .sha256
+scripts/package-dmg.sh         # universal .dmg + .sha256 (styled install window, uses Finder via AppleScript)
+scripts/package-dmg.sh --native  # same, native arch only, for previewing the dmg window
 ```
 
 Pushing a `v*` tag builds the universal dmg on GitHub Actions and attaches it to a release.

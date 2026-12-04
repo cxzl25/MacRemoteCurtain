@@ -232,6 +232,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let i = menu.addItem(withTitle: t, action: #selector(toggle(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k; i.state = defaults.bool(forKey: k) ? .on : .off
     }
     menu.addItem(.separator())
+    let login = menu.addItem(withTitle: LoginItem.appInApplications ? L("开机启动", "Launch at login")
+                                                                  : L("开机启动（请先把 app 移到「应用程序」）", "Launch at login (move the app to Applications first)"),
+                             action: LoginItem.appInApplications ? #selector(toggleLogin) : nil, keyEquivalent: "")
+    login.target = self; login.state = LoginItem.isEnabled ? .on : .off
     let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
     menu.addItem(withTitle: L("项目主页（v\(ver)）…", "Project page (v\(ver))…"), action: #selector(openHome), keyEquivalent: "").target = self
     menu.addItem(withTitle: L("退出（恢复屏幕）", "Quit (restore screen)"), action: #selector(quit), keyEquivalent: "q").target = self
@@ -239,6 +243,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc func setMode(_ s: NSMenuItem) { mode = Mode(rawValue: s.representedObject as! String)!; paused = false; tick() }
   @objc func setMethod(_ s: NSMenuItem) { blackMethod = Method(rawValue: s.representedObject as! String)!; if blackout.isOn { blackout.set(true) } }
   @objc func toggle(_ s: NSMenuItem) { let k = s.representedObject as! String; defaults.set(!defaults.bool(forKey: k), forKey: k); tick() }
+  @objc func toggleLogin() {
+    do { try LoginItem.set(!LoginItem.isEnabled) } catch {
+      let al = NSAlert(); al.messageText = L("设置开机启动失败", "Couldn't change launch at login"); al.informativeText = error.localizedDescription
+      NSApp.activate(ignoringOtherApps: true); al.runModal()
+    }
+  }
   @objc func openHome() { NSWorkspace.shared.open(URL(string: "https://github.com/cxzl25/MacRemoteCurtain")!) }
   @objc func quit() { blackout.set(false); NSApp.terminate(nil) }
 }

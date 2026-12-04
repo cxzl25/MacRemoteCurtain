@@ -30,7 +30,7 @@
    ```bash
    xattr -dr com.apple.quarantine /Applications/RemoteCurtain.app
    ```
-4. 可选：加到「系统设置 → 通用 → 登录项」，开机自动启动。
+4. 可选：在菜单里勾选「开机启动」，默认是关闭的。macOS 的「重新登录时重新打开窗口」不会恢复菜单栏 app，不开这个选项的话，重启后 app 不会自己打开。macOS 13 及以上开启时，系统会弹一条「已添加登录项」通知。只有 app 放在「应用程序」里时才能开启。
 
 可以用 Release 页面上的 SHA-256 校验下载的文件：
 ```bash
@@ -48,6 +48,7 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 | 自动 / 立即黑屏 / 关闭 | 切换模式 |
 | 方式：gamma 置零 / 遮罩窗口 | 切换黑屏方式，立即生效 |
 | 检测 VNC / 检测 UU远程 | 单独开关每种检测 |
+| 开机启动 | 默认关闭。macOS 13+ 用 `SMAppService`，不可用时退回 LaunchAgent |
 | 项目主页 | 打开本项目的 GitHub 页面 |
 | 退出（恢复屏幕） | 恢复屏幕并退出 |
 
@@ -80,7 +81,8 @@ shasum -a 256 RemoteCurtain-x.y.z.dmg
 ```bash
 scripts/build.sh               # 本机架构，只需 Xcode Command Line Tools，产物在 build/RemoteCurtain.app
 scripts/build.sh --universal   # arm64 + x86_64，需要完整 Xcode
-scripts/package-dmg.sh         # 打包通用版 .dmg 和 .sha256
+scripts/package-dmg.sh         # 打包通用版 .dmg 和 .sha256（带安装窗口布局，通过 AppleScript 控制 Finder）
+scripts/package-dmg.sh --native  # 只打本机架构，用来预览安装窗口
 ```
 
 推送 `v*` 格式的 tag 后，GitHub Actions 会构建通用版 dmg 并发布到 Release。

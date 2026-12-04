@@ -11,6 +11,7 @@ RemoteCurtain is a macOS menu-bar app. It blacks out the Mac's **physical** disp
 | Path | Purpose |
 |---|---|
 | `Sources/main.swift` | Everything except the glyph: config, detection, blackout, menu, hotkey. It is the only file allowed to have top-level code |
+| `Sources/LoginItem.swift` | Launch at login: `SMAppService.mainApp` (macOS 13+), LaunchAgent fallback. Off by default, never prompted |
 | `Sources/Glyph.swift` | `curtainGlyph(state:)`, the menu-bar icon. `scripts/menubar-preview` uses it too |
 | `Resources/Info.plist` | Bundle metadata. `__VERSION__` is replaced at build time |
 | `Resources/AppIcon.icns`, `AppIcon.png` | App icon, generated (see below) |
@@ -19,6 +20,7 @@ RemoteCurtain is a macOS menu-bar app. It blacks out the Mac's **physical** disp
 | `scripts/release-notes.sh <ver>` | Prints the release notes for a version from CHANGELOG |
 | `scripts/bump.sh <ver>` | Turns `[Unreleased]` into a version, commits and tags. It does not push |
 | `scripts/make-icon.swift` | Regenerates the app icon |
+| `scripts/dmg-background/main.swift` | Regenerates `Resources/dmg-background.tiff` (1x + 2x). Icon coordinates must match `package-dmg.sh` |
 | `scripts/menubar-preview/main.swift` | Regenerates `docs/images/menubar-icons.png` |
 | `.github/workflows/` | `build.yml` builds on push/PR to main. `release.yml` builds the dmg and the GitHub release on a `v*` tag |
 
@@ -51,6 +53,8 @@ The local machine may only have Command Line Tools. Then `--universal` fails on 
 - In an `NSObject` subclass, a global named `method` shadows the ObjC `method(for:)`. That is why it's called `blackMethod`.
 - With more than one Swift file, top-level statements are only allowed in a file named `main.swift`.
 - In zsh scripts, `print "---"` is parsed as options. Use `print -r -- "---"`.
+- dmg window: the Finder AppleScript step can drop a `.VolumeIcon.icns` copied in beforehand, so the script re-adds it afterwards. `SetFile -a V` alone doesn't hide `.background` when the user shows hidden files, so hidden items are also positioned below the visible area.
+- Menu-bar (`LSUIElement`) apps are not restored by "Reopen windows when logging back in". Coming back after a restart needs the login item.
 
 ## Changes and releases
 
