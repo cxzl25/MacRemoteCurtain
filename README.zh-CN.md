@@ -80,9 +80,6 @@ scripts/package-dmg.sh         # 打包通用版 .dmg 和 .sha256
 
 推送 `v*` 格式的 tag 后，GitHub Actions 会构建通用版 dmg 并发布到 Release。
 
-## 相关项目
-
-- [MacGate](https://github.com/0xPiPo/MacGate)：macOS 上完整的 RDP 服务端，自带帘幕模式（通过 DDC 让显示器待机，并屏蔽本机键鼠）。想换用 RDP 的话可以看看。
 
 ## 许可证
 

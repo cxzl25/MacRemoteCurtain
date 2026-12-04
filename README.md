@@ -82,9 +82,6 @@ scripts/package-dmg.sh         # universal .dmg + .sha256
 
 Pushing a `v*` tag builds the universal dmg on GitHub Actions and attaches it to a release.
 
-## Related
-
-- [MacGate](https://github.com/0xPiPo/MacGate): a full RDP server for macOS with its own curtain mode (DDC monitor standby and local input blocking). Use it if you'd rather switch to RDP.
 
 ## License
 
