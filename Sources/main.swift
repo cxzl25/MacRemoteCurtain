@@ -218,7 +218,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let i = menu.addItem(withTitle: title, action: action, keyEquivalent: ""); i.target = self; i.representedObject = value; i.state = on ? .on : .off
   }
 
-  // 每次打开菜单时重建：状态 / 模式 / 黑屏方式 / 检测 / 开机启动 / 关于与退出
+  // 每次打开菜单时重建：状态 / 模式 / 黑屏方式 / 检测 / 开机启动与项目主页 / 退出
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
     let st = [remote.vnc ? L("VNC 已连接", "VNC connected") : nil, remote.uu ? L("UU远程 已连接", "UU Remote connected") : nil].compactMap { $0 }
@@ -250,10 +250,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     option(menu, LoginItem.appInApplications ? L("开机启动", "Launch at login")
                                              : L("开机启动（请先把 app 移到「应用程序」）", "Launch at login (move the app to Applications first)"),
            LoginItem.appInApplications ? #selector(toggleLogin) : nil, on: LoginItem.isEnabled)
-
-    menu.addItem(.separator())
     let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
     option(menu, L("项目主页（v\(ver)）…", "Project page (v\(ver))…"), #selector(openHome), on: false)
+
+    menu.addItem(.separator())   // 退出单独一组放最后（macOS 惯例，避免误点）
     menu.addItem(withTitle: L("退出（恢复屏幕）", "Quit (restore screen)"), action: #selector(quit), keyEquivalent: "q").target = self
   }
   @objc func setMode(_ s: NSMenuItem) { mode = Mode(rawValue: s.representedObject as! String)!; paused = false; tick() }
