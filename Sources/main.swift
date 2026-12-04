@@ -281,7 +281,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let i = menu.addItem(withTitle: t, action: #selector(setMode(_:)), keyEquivalent: ""); i.target = self; i.representedObject = m.rawValue; i.state = mode == m ? .on : .off
     }
     menu.addItem(.separator())
-    for (m, t) in [(Method.gamma, L("方式：gamma 置零（推荐）", "Method: gamma (recommended)")), (.window, L("方式：遮罩窗口", "Method: overlay window"))] {
+    // macOS 12 及以下的屏幕共享不跳过 sharingType=.none 窗口（Intel macOS 12.7 实测），遮罩方式远程端也会变黑
+    let oldOS = ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 13
+    let windowTitle = L("方式：遮罩窗口", "Method: overlay window") + (oldOS ? L("（本系统的屏幕共享不支持）", " (not supported by Screen Sharing on this macOS)") : "")
+    for (m, t) in [(Method.gamma, L("方式：gamma 置零（推荐）", "Method: gamma (recommended)")), (.window, windowTitle)] {
       let i = menu.addItem(withTitle: t, action: #selector(setMethod(_:)), keyEquivalent: ""); i.target = self; i.representedObject = m.rawValue; i.state = blackMethod == m ? .on : .off
     }
     menu.addItem(.separator())
