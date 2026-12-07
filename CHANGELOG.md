@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-07
+
 ### Fixed
 - Gamma blackout flickered with f.lux running: f.lux rewrites the gamma table every 2 seconds, so the screen showed through for a moment each time. RemoteCurtain now pauses f.lux (`SIGSTOP`) during a gamma blackout and resumes it afterwards. If RemoteCurtain is killed while f.lux is paused, f.lux is resumed the next time RemoteCurtain starts. A new menu item under Blackout method turns this off.
 
@@ -57,7 +59,8 @@ All notable changes to this project are documented here. The format is based on 
 - Multi-display support, including mirrored displays.
 - Universal (arm64 + x86_64) dmg built on GitHub Actions.
 
-[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.0...v0.1.1
