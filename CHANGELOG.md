@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+- Gamma blackout flickered with f.lux running: f.lux rewrites the gamma table every 2 seconds, so the screen showed through for a moment each time. RemoteCurtain now pauses f.lux (`SIGSTOP`) during a gamma blackout and resumes it afterwards. If RemoteCurtain is killed while f.lux is paused, f.lux is resumed the next time RemoteCurtain starts. A new menu item under Blackout method turns this off.
+
 ### Changed
 - README: added a "How it works" section that explains the gamma and overlay methods, with a comparison table.
 

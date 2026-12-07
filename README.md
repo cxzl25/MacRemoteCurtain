@@ -21,7 +21,7 @@ It works on top of the remote tools you already use; it is not a remote-desktop 
   - **Overlay window**: a black full-screen window marked `sharingType = .none`, so capture APIs that honor it (e.g. ScreenCaptureKit) skip it.
 - **Hotkey ⌃⌥⌘B**: exits the blackout immediately (pauses until the current remote session ends); press again to resume.
 - **Multi-display**, display hot-plug, sleep/wake.
-- **f.lux / Night Shift friendly**: re-applies black within 0.1 s if another app rewrites gamma, and restores your original color tables afterwards.
+- **f.lux / Night Shift friendly**: f.lux is paused during a gamma blackout (it rewrites gamma every 2 s, which would flicker) and resumed afterwards. Your original color tables are restored when the blackout lifts.
 - **No permissions required**: no Screen Recording, no Accessibility.
 
 ## Install
@@ -78,7 +78,7 @@ display pipeline: gamma lookup table  ◄── method 1 zeroes this
 physical display
 ```
 
-**Gamma (default).** Before pixels reach the display, the GPU maps every color value through a per-display gamma table. This is the same table f.lux and Night Shift change. RemoteCurtain sets the table to output 0 for every input, so the display shows black. Capture reads the frame *before* the gamma table, which is why screenshots don't pick up f.lux's tint. The remote view is unaffected, whatever capture API the remote tool uses. RemoteCurtain saves the original tables and restores them when it lifts the blackout, and re-applies black within 0.1 s if another app rewrites them. Changing gamma cannot damage hardware: it is the same as showing a black image.
+**Gamma (default).** Before pixels reach the display, the GPU maps every color value through a per-display gamma table. This is the same table f.lux and Night Shift change. RemoteCurtain sets the table to output 0 for every input, so the display shows black. Capture reads the frame *before* the gamma table, which is why screenshots don't pick up f.lux's tint. The remote view is unaffected, whatever capture API the remote tool uses. RemoteCurtain saves the original tables and restores them when it lifts the blackout, and re-applies black within 0.1 s if another app rewrites them. f.lux rewrites them every 2 seconds, which would show the screen for a moment each time, so RemoteCurtain pauses f.lux (`SIGSTOP`) while blacked out and resumes it (`SIGCONT`) afterwards, or on its next launch if it was killed. Other color tools that rewrite gamma periodically may still cause flicker; use the overlay method with those. Changing gamma cannot damage hardware: it is the same as showing a black image.
 
 **Overlay window.** A borderless black window per display, above everything (`CGShieldingWindowLevel() + 1`), click-through, with `sharingType = .none`. The compositor draws it on the display, while capture APIs that honor `sharingType` (such as ScreenCaptureKit) leave it out. UU Remote's own privacy screen works the same way.
 
@@ -89,7 +89,7 @@ physical display
 | Depends on the remote tool | no | yes, it must honor `sharingType` |
 | macOS 12 Screen Sharing | ✅ | ❌ |
 | DisplayLink displays | ❌ | ✅ |
-| f.lux / Night Shift | both write gamma; handled | no conflict |
+| f.lux / Night Shift | both write gamma; f.lux is paused during blackout | no conflict |
 | Backlight | stays on | stays on |
 
 In Screen Sharing High Performance mode, macOS streams a virtual display (vendor `aapl`) and takes the physical displays offline. Both methods skip virtual displays, because blacking one out would black out the remote view.

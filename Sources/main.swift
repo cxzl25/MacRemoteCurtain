@@ -14,7 +14,7 @@ enum Mode: String { case auto, on, off }
 let defaults = UserDefaults.standard
 defaults.register(defaults: [
   "mode": Mode.auto.rawValue, "method": Method.gamma.rawValue,
-  "detectVNC": true, "detectUU": true, "offDelay": 6.0,
+  "detectVNC": true, "detectUU": true, "offDelay": 6.0, "pauseFlux": true,
 ])
 var mode: Mode { get { Mode(rawValue: defaults.string(forKey: "mode")!) ?? .auto } set { defaults.set(newValue.rawValue, forKey: "mode") } }
 var blackMethod: Method { get { Method(rawValue: defaults.string(forKey: "method")!) ?? .gamma } set { defaults.set(newValue.rawValue, forKey: "method") } }
@@ -88,6 +88,30 @@ func physicalDisplays() -> [CGDirectDisplayID] {
 }
 func screenID(_ s: NSScreen) -> CGDirectDisplayID { (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0 }
 
+// MARK: - f.lux
+/// f.lux 每 2 秒重写一次 gamma 表（实测），gamma 黑屏期间会周期性露出画面造成闪烁。
+/// gamma 黑屏期间用 SIGSTOP 暂停它，退出黑屏后 SIGCONT 恢复。暂停的 pid 记到 defaults，
+/// RemoteCurtain 被强杀时，下次启动会恢复它们。
+enum Flux {
+  static let bundleID = "org.herf.Flux"
+  /// 当前被我们暂停的 pid（信号处理函数里也会读）
+  static var stopped: [pid_t] = []
+  static func pause() {
+    guard defaults.bool(forKey: "pauseFlux") else { return }
+    let pids = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier)
+    guard !pids.isEmpty else { return }
+    stopped = pids.filter { kill($0, SIGSTOP) == 0 }
+    defaults.set(stopped.map(Int.init), forKey: "fluxStopped")
+    if !stopped.isEmpty { log("f.lux paused pid=\(stopped)") }
+  }
+  static func resume() {
+    let pids = Set(stopped + (defaults.array(forKey: "fluxStopped") as? [Int] ?? []).map(pid_t.init))
+    for pid in pids { kill(pid, SIGCONT) }
+    if !pids.isEmpty { log("f.lux resumed pid=\(pids.sorted())") }
+    stopped = []; defaults.removeObject(forKey: "fluxStopped")
+  }
+}
+
 // MARK: - 黑屏
 final class Blackout {
   /// 写过 gamma 但读回仍非零的显示器（不支持 gamma），不再反复写入，避免干扰屏幕共享
@@ -101,7 +125,11 @@ final class Blackout {
     if on && isOn && activeMethod != blackMethod { set(false) }
     if on == isOn { if on { refresh() }; return }
     isOn = on
-    if on { activeMethod = blackMethod; refresh() } else { restoreGamma(); wins.forEach { $0.orderOut(nil) }; wins = []; gammaUnsupported.removeAll() }
+    if on {
+      activeMethod = blackMethod
+      if activeMethod == .gamma { Flux.pause() }   // 先暂停 f.lux 再置零，否则它每 2 秒改回一次造成闪烁
+      refresh()
+    } else { restoreGamma(); Flux.resume(); wins.forEach { $0.orderOut(nil) }; wins = []; gammaUnsupported.removeAll() }
   }
   /// 周期调用：gamma 会被睡眠唤醒/插拔显示器重置，窗口需要保持置顶
   func refresh() {
@@ -170,6 +198,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   func applicationDidFinishLaunching(_ n: Notification) {
     log("started v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")")
+    Flux.resume()   // 上次被强杀时可能留下暂停中的 f.lux
     let menu = NSMenu(); menu.delegate = self; item.menu = menu
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
       self?.blackout.displaysChanged()
@@ -275,6 +304,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     for (m, t) in [(Method.gamma, L("gamma 置零（推荐）", "Gamma (recommended)")), (.window, windowTitle)] {
       option(menu, t, #selector(setMethod(_:)), m.rawValue, on: blackMethod == m)
     }
+    if !NSRunningApplication.runningApplications(withBundleIdentifier: Flux.bundleID).isEmpty || !defaults.bool(forKey: "pauseFlux") {
+      option(menu, L("gamma 黑屏时暂停 f.lux（避免闪烁）", "Pause f.lux during gamma blackout (prevents flicker)"),
+             #selector(togglePauseFlux), on: defaults.bool(forKey: "pauseFlux"))
+    }
 
     menu.addItem(.separator()); header(menu, L("检测", "Detect"))
     let ports = vncPorts.sorted().map(String.init).joined(separator: ",")
@@ -298,6 +331,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc func setMode(_ s: NSMenuItem) { mode = Mode(rawValue: s.representedObject as! String)!; paused = false; tick() }
   @objc func setMethod(_ s: NSMenuItem) { blackMethod = Method(rawValue: s.representedObject as! String)!; if blackout.isOn { blackout.set(true) } }
   @objc func toggle(_ s: NSMenuItem) { let k = s.representedObject as! String; defaults.set(!defaults.bool(forKey: k), forKey: k); tick() }
+  @objc func togglePauseFlux() {
+    let on = !defaults.bool(forKey: "pauseFlux"); defaults.set(on, forKey: "pauseFlux")
+    if blackout.isOn && blackMethod == .gamma { if on { Flux.pause() } else { Flux.resume() } }   // 黑屏中切换立即生效
+  }
   @objc func toggleLogin() {
     do { try LoginItem.set(!LoginItem.isEnabled) } catch {
       let al = NSAlert(); al.messageText = L("设置开机启动失败", "Couldn't change launch at login"); al.informativeText = error.localizedDescription
@@ -312,7 +349,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc func quit() { blackout.set(false); NSApp.terminate(nil) }
 }
 
-for s in [SIGINT, SIGTERM, SIGHUP] { signal(s) { _ in CGDisplayRestoreColorSyncSettings(); exit(0) } }
+for s in [SIGINT, SIGTERM, SIGHUP] { signal(s) { _ in CGDisplayRestoreColorSyncSettings(); for p in Flux.stopped { kill(p, SIGCONT) }; exit(0) } }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let delegate = App(); app.delegate = delegate
