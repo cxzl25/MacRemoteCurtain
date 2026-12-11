@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-11
+
 ### Fixed
 - UU Remote: a session could stop being detected, and the blackout lifted while still connected. UU can switch its connection mid-session down to a single TCP connection (with hundreds of UDP sockets), which failed the "≥ 2 TCP" condition. Detection now only requires ≥ 3 UDP sockets; idle UU has at most 1.
 - Overlay method: when the screen was locked, the overlay kept re-ordering itself behind the lock screen windows. Only windows at the overlay's own level now count as covering it.
@@ -68,7 +70,8 @@ All notable changes to this project are documented here. The format is based on 
 - Multi-display support, including mirrored displays.
 - Universal (arm64 + x86_64) dmg built on GitHub Actions.
 
-[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.2...v0.2.0
