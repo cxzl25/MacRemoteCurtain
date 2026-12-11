@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-11
+
 ### Fixed
 - Overlay method: the cursor flickered in VNC sessions. The overlay windows were re-ordered to the front every 0.1 s, which made macOS refresh the cursor each time. With several displays, the overlays (one per display, same level) also took turns covering each other. They are now re-ordered only when another app's window overlaps them, and the log records what covered them and how many times.
 
@@ -62,7 +64,8 @@ All notable changes to this project are documented here. The format is based on 
 - Multi-display support, including mirrored displays.
 - Universal (arm64 + x86_64) dmg built on GitHub Actions.
 
-[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/cxzl25/MacRemoteCurtain/compare/v0.1.1...v0.1.2
