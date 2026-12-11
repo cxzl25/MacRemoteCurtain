@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+- Overlay method: the cursor flickered in VNC sessions. The overlay windows were re-ordered to the front every 0.1 s, which made macOS refresh the cursor each time. With several displays, the overlays (one per display, same level) also took turns covering each other. They are now re-ordered only when another app's window overlaps them, and the log records what covered them and how many times.
+
 ## [0.2.1] - 2026-12-07
 
 ### Fixed

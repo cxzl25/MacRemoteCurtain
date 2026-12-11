@@ -121,6 +121,8 @@ final class Blackout {
   private(set) var isOn = false
   private var wins: [NSWindow] = []
   private var activeMethod: Method = .gamma
+  /// 本次黑屏中遮罩被重新置顶的次数（排查 VNC 光标闪烁用），退出黑屏时写日志
+  private var reorders = 0
   func set(_ on: Bool) {
     if on && isOn && activeMethod != blackMethod { set(false) }
     if on == isOn { if on { refresh() }; return }
@@ -129,7 +131,9 @@ final class Blackout {
       activeMethod = blackMethod
       if activeMethod == .gamma { Flux.pause() }   // 先暂停 f.lux 再置零，否则它每 2 秒改回一次造成闪烁
       refresh()
-    } else { restoreGamma(); Flux.resume(); wins.forEach { $0.orderOut(nil) }; wins = []; gammaUnsupported.removeAll() }
+    } else {
+      if activeMethod == .window { log("overlay re-ordered \(reorders) times this session") }; reorders = 0
+      restoreGamma(); Flux.resume(); wins.forEach { $0.orderOut(nil) }; wins = []; gammaUnsupported.removeAll() }
   }
   /// 周期调用：gamma 会被睡眠唤醒/插拔显示器重置，窗口需要保持置顶
   func refresh() {
@@ -143,7 +147,11 @@ final class Blackout {
       }
     case .window:
       if wins.count != targetScreens().count { buildWindows() }
-      wins.forEach { $0.orderFrontRegardless() }
+      // 只在确实有窗口压在遮罩上面时才重新置顶：每 0.1 秒无条件 orderFront 会让系统反复刷新光标，VNC 远程端鼠标闪烁
+      for w in wins where isCovered(w) {
+        w.orderFrontRegardless(); reorders += 1
+        if reorders <= 5 { log("overlay re-ordered: covered by \(coveringWindows(w))") }   // 只记前几次，避免刷屏
+      }
     }
   }
   func readGamma(_ d: CGDirectDisplayID) -> (r: [CGGammaValue], g: [CGGammaValue], b: [CGGammaValue])? {
@@ -170,7 +178,25 @@ final class Blackout {
   func targetScreens() -> [NSScreen] { let p = Set(physicalDisplays()); return NSScreen.screens.filter { p.contains(screenID($0)) } }
   /// 显示器变化（插拔、进出高性能模式）时清掉不支持标记，重新判断
   func displaysChanged() { gammaUnsupported.removeAll(); if isOn && activeMethod == .window { buildWindows() } }
+  /// 压在遮罩上面的别的程序窗口：同层级或更低层级（更高层级的本来也压不住），且与遮罩有重叠。
+  /// 必须排除自己的窗口：多块屏时每块屏一个遮罩，同一层级互相"在上面"，会每 0.1 秒来回置顶，VNC 光标闪烁。
+  /// 只读窗口层级、归属和位置，不需要录屏权限
+  func covering(_ w: NSWindow) -> [[String: Any]] {
+    guard let above = CGWindowListCopyWindowInfo(.optionOnScreenAboveWindow, CGWindowID(w.windowNumber)) as? [[String: Any]] else { return [] }
+    let me = getpid(), frame = CGRect(x: w.frame.minX, y: (NSScreen.screens.first?.frame.maxY ?? 0) - w.frame.maxY, width: w.frame.width, height: w.frame.height)
+    return above.filter { info in
+      guard (info[kCGWindowOwnerPID as String] as? Int32) != me,
+            (info[kCGWindowLayer as String] as? Int ?? Int.max) <= w.level.rawValue,
+            let b = info[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b) else { return false }
+      return r.intersects(frame)
+    }
+  }
+  func isCovered(_ w: NSWindow) -> Bool { w.isVisible && !covering(w).isEmpty }
+  func coveringWindows(_ w: NSWindow) -> String {
+    covering(w).map { "\($0[kCGWindowOwnerName as String] ?? "?")@\($0[kCGWindowLayer as String] ?? "?")" }.joined(separator: ",")
+  }
   func buildWindows() {
+    log("overlay windows rebuilt (screens=\(targetScreens().count))")
     wins.forEach { $0.orderOut(nil) }; wins = []
     for s in targetScreens() {
       let w = NSWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
