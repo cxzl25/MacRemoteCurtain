@@ -47,10 +47,11 @@ func vncActive() -> Bool {
   }
   return false
 }
-/// UU远程 被控端进程 UURemoteServer 的套接字数量（实测：被控中 UDP 8~9、已建立 TCP 5~11；空闲 UDP 0、TCP 1）
+/// UU远程 被控端进程 UURemoteServer 的套接字数量。实测：被控中 UDP 5~305、已建立 TCP 1~11
+/// （连接方式会变：有时 TCP 只剩 1 条、UDP 几百个）；空闲 UDP 0、TCP 1，偶尔冒出 1 个 UDP 持续一两分钟
 struct UUSockets { var udp = 0, tcp = 0
-  /// 空闲时偶尔会短暂出现少量 UDP（误判来源），所以要求 UDP 与 TCP 都达到阈值
-  var looksActive: Bool { udp >= 3 && tcp >= 2 }
+  /// 只看 UDP：空闲时最多 1 个，被控中至少 5 个。TCP 数不可靠（被控中也可能只剩 1 条）
+  var looksActive: Bool { udp >= 3 }
 }
 func uuSockets() -> UUSockets? {
   let pids = run("/usr/bin/pgrep", ["-f", "UURemote.app/Contents/Helpers/UURemoteServer"]).split(separator: "\n")
@@ -178,15 +179,16 @@ final class Blackout {
   func targetScreens() -> [NSScreen] { let p = Set(physicalDisplays()); return NSScreen.screens.filter { p.contains(screenID($0)) } }
   /// 显示器变化（插拔、进出高性能模式）时清掉不支持标记，重新判断
   func displaysChanged() { gammaUnsupported.removeAll(); if isOn && activeMethod == .window { buildWindows() } }
-  /// 压在遮罩上面的别的程序窗口：同层级或更低层级（更高层级的本来也压不住），且与遮罩有重叠。
+  /// 压在遮罩上面的别的程序窗口：同层级，且与遮罩有重叠。
   /// 必须排除自己的窗口：多块屏时每块屏一个遮罩，同一层级互相"在上面"，会每 0.1 秒来回置顶，VNC 光标闪烁。
   /// 只读窗口层级、归属和位置，不需要录屏权限
   func covering(_ w: NSWindow) -> [[String: Any]] {
     guard let above = CGWindowListCopyWindowInfo(.optionOnScreenAboveWindow, CGWindowID(w.windowNumber)) as? [[String: Any]] else { return [] }
     let me = getpid(), frame = CGRect(x: w.frame.minX, y: (NSScreen.screens.first?.frame.maxY ?? 0) - w.frame.maxY, width: w.frame.width, height: w.frame.height)
     return above.filter { info in
+      // 只算同层级：更低层级的压不住遮罩（锁屏时 loginwindow 会排在列表前面，置顶也没用），更高层级的置顶也压不过
       guard (info[kCGWindowOwnerPID as String] as? Int32) != me,
-            (info[kCGWindowLayer as String] as? Int ?? Int.max) <= w.level.rawValue,
+            (info[kCGWindowLayer as String] as? Int ?? Int.max) == w.level.rawValue,
             let b = info[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b) else { return false }
       return r.intersects(frame)
     }

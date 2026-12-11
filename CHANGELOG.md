@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+- UU Remote: a session could stop being detected, and the blackout lifted while still connected. UU can switch its connection mid-session down to a single TCP connection (with hundreds of UDP sockets), which failed the "≥ 2 TCP" condition. Detection now only requires ≥ 3 UDP sockets; idle UU has at most 1.
+- Overlay method: when the screen was locked, the overlay kept re-ordering itself behind the lock screen windows. Only windows at the overlay's own level now count as covering it.
+
 ## [0.2.2] - 2026-12-11
 
 ### Fixed

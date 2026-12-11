@@ -101,7 +101,7 @@ If the app quits, the screen is restored. That holds even if it crashes or is fo
 | Remote tool | Signal | Notes |
 |---|---|---|
 | Screen Sharing / VNC | An `ESTABLISHED` TCP connection on the local VNC port | The port is looked up in `/etc/services` (`vnc-server` / `rfb`), the same way `com.apple.screensharing` does, so a custom port is picked up automatically; it falls back to 5900. Third-party VNC servers with their own port setting are not detected |
-| UU Remote | Its host process `UURemote.app/.../UURemoteServer` holds ≥ 3 UDP sockets and ≥ 2 established TCP connections, on two checks in a row | On one machine: 8–9 UDP and 5–11 TCP during a session, and 0 UDP and 1 TCP when idle (with brief UDP blips). This is UU's current, undocumented behavior and may change with UU updates |
+| UU Remote | Its host process `UURemote.app/.../UURemoteServer` holds ≥ 3 UDP sockets, on two checks in a row | On one machine: 5–305 UDP during a session (the TCP count varies, sometimes only 1), and 0 UDP when idle, with occasional brief blips of 1. This is UU's current, undocumented behavior and may change with UU updates |
 
 State changes are logged to `~/Library/Logs/RemoteCurtain.log` (menu → Open log…), which helps diagnose false detections.
 

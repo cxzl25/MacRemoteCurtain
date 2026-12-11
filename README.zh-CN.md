@@ -99,7 +99,7 @@ app 退出时屏幕会恢复。崩溃或被强制结束也一样：进程退出�
 | 远控工具 | 判断依据 | 说明 |
 |---|---|---|
 | 屏幕共享 / VNC | 本机 VNC 端口上有 `ESTABLISHED` 的 TCP 连接 | 端口从 `/etc/services` 查（服务名 `vnc-server` / `rfb`），和 `com.apple.screensharing` 的做法一致，所以改过的自定义端口也能自动识别；查不到时用 5900。第三方 VNC 服务端如果在自己的设置里改了端口，识别不到 |
-| UU远程 | 被控端进程 `UURemote.app/.../UURemoteServer` 有至少 3 个 UDP 套接字和至少 2 条已建立的 TCP 连接，并且连续两次检测都满足 | 在一台机器上实测：被控时 UDP 8–9 个、TCP 5–11 条；空闲时 UDP 0 个、TCP 1 条，但偶尔会短暂冒出 UDP。这是 UU 目前的行为，官方没有公开说明，UU 升级后可能变 |
+| UU远程 | 被控端进程 `UURemote.app/.../UURemoteServer` 有至少 3 个 UDP 套接字，并且连续两次检测都满足 | 在一台机器上实测：被控时 UDP 5–305 个（TCP 条数不固定，有时只有 1 条）；空闲时 UDP 0 个，偶尔会短暂冒出 1 个。这是 UU 目前的行为，官方没有公开说明，UU 升级后可能变 |
 
 状态变化会记到 `~/Library/Logs/RemoteCurtain.log`（菜单 →「打开日志…」），方便排查误判。
 
