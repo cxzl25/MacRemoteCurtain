@@ -47,16 +47,11 @@ func vncActive() -> Bool {
   }
   return false
 }
-/// UU远程 被控端进程 UURemoteServer 的套接字数量。实测：被控中 UDP 5~305、已建立 TCP 1~11
-/// （连接方式会变：有时 TCP 只剩 1 条、UDP 几百个）；空闲 UDP 0、TCP 1，偶尔冒出 1 个 UDP 持续一两分钟
-struct UUSockets { var udp = 0, tcp = 0
-  /// 只看 UDP：空闲时最多 1 个，被控中至少 5 个。TCP 数不可靠（被控中也可能只剩 1 条）
-  var looksActive: Bool { udp >= 3 }
-}
-func uuSockets() -> UUSockets? {
-  let pids = run("/usr/bin/pgrep", ["-f", "UURemote.app/Contents/Helpers/UURemoteServer"]).split(separator: "\n")
+func uuSample() -> UUSample? {
+  let pids = run("/usr/bin/pgrep", ["-f", "UURemote.app/Contents/Helpers/UURemoteServer"])
+    .split(separator: "\n").compactMap { pid_t($0) }
   guard !pids.isEmpty else { return nil }
-  var r = UUSockets()
+  var r = UUSample(displayAssertion: hasUUDisplayAssertion(for: pids, in: copyPowerAssertions()))
   for pid in pids {
     for line in run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(pid), "-i"]).split(separator: "\n").dropFirst() {
       if line.contains(" UDP ") { r.udp += 1 } else if line.contains("ESTABLISHED") { r.tcp += 1 }
@@ -220,8 +215,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   /// 快捷键 ⌃⌥⌘B 退出黑屏后置为 true；远程全部断开后自动清除（下次远程连接照常黑屏），再按一次也可恢复
   var paused = false
   var hotKeyRef: EventHotKeyRef?
-  var uuStreak = 0
-  var lastUU: UUSockets?
+  var lastUU: UUSample?
   let queue = DispatchQueue(label: "detect")
 
   func applicationDidFinishLaunching(_ n: Notification) {
@@ -265,16 +259,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let dv = defaults.bool(forKey: "detectVNC"), du = defaults.bool(forKey: "detectUU")
     queue.async {
       let vnc = dv && vncActive()
-      let uuS = du ? uuSockets() : nil
+      let sample = du ? uuSample() : nil
       DispatchQueue.main.async {
-        // UU 需连续两次（约 4 秒）都像被控才算连上，过滤空闲时的短暂 UDP
-        let hit = uuS?.looksActive ?? false
-        self.uuStreak = hit ? self.uuStreak + 1 : 0
-        let uu = self.uuStreak >= 2
-        if let u = uuS, (u.udp > 0) != (self.lastUU?.udp ?? 0 > 0) || hit != (self.lastUU?.looksActive ?? false) {
-          log("UU sockets udp=\(u.udp) tcp=\(u.tcp) looksActive=\(hit)")
+        // 检测期间用户可能已关闭 UU 检测，丢弃在途结果并清掉上一次采样。
+        let current = defaults.bool(forKey: "detectUU") ? sample : nil
+        let uu = current?.isActive(after: self.lastUU) ?? false
+        if let u = current, (u.udp > 0) != (self.lastUU?.udp ?? 0 > 0)
+            || u.enoughUDP != (self.lastUU?.enoughUDP ?? false)
+            || u.displayAssertion != (self.lastUU?.displayAssertion ?? false) {
+          log("UU sockets udp=\(u.udp) tcp=\(u.tcp) displayAssertion=\(u.displayAssertion)")
         }
-        self.lastUU = uuS
+        self.lastUU = current
         if vnc != self.remote.vnc || uu != self.remote.uu { log("remote vnc=\(vnc) uu=\(uu)") }
         self.apply((vnc: vnc, uu: uu))
       }

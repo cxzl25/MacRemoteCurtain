@@ -99,11 +99,11 @@ app 退出时屏幕会恢复。崩溃或被强制结束也一样：进程退出�
 | 远控工具 | 判断依据 | 说明 |
 |---|---|---|
 | 屏幕共享 / VNC | 本机 VNC 端口上有 `ESTABLISHED` 的 TCP 连接 | 端口从 `/etc/services` 查（服务名 `vnc-server` / `rfb`），和 `com.apple.screensharing` 的做法一致，所以改过的自定义端口也能自动识别；查不到时用 5900。第三方 VNC 服务端如果在自己的设置里改了端口，识别不到 |
-| UU远程 | 被控端进程 `UURemote.app/.../UURemoteServer` 有至少 3 个 UDP 套接字，并且连续两次检测都满足 | 在一台机器上实测：被控时 UDP 5–305 个（TCP 条数不固定，有时只有 1 条）；空闲时 UDP 0 个，偶尔会短暂冒出 1 个。这是 UU 目前的行为，官方没有公开说明，UU 升级后可能变 |
+| UU远程 | 被控端进程 `UURemoteServer` 持有名为 `UURemote Disable Display Sleep` 的有效 `PreventUserIdleDisplaySleep` 电源断言，或连续两次检测到至少 3 个 UDP 套接字 | UU 4.51 被控和空闲时都可能只有 1 个 UDP 套接字。断开后可能残留的 `Wake Up Display` 不计入判断。UU 未公开说明这些行为，升级后可能变化 |
 
 状态变化会记到 `~/Library/Logs/RemoteCurtain.log`（菜单 →「打开日志…」），方便排查误判。
 
-每 2 秒用 `netstat`、`pgrep`、`lsof` 检测一次，CPU 占用远低于 0.1%。
+每 2 秒用 `netstat`、`pgrep` 和 `lsof` 检测一次。开启 UU 检测且被控端进程正在运行时，还会通过 IOKit 检查该进程阻止显示器休眠的请求。读取失败时仍按 UDP 规则判断。
 
 屏幕共享开**高性能模式**时，macOS 推流的是一块虚拟显示器，物理屏会离线。RemoteCurtain 不处理虚拟显示器，因为把它黑掉，远程画面也会跟着变黑。
 
