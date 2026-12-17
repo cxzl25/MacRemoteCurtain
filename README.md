@@ -101,11 +101,11 @@ If the app quits, the screen is restored. That holds even if it crashes or is fo
 | Remote tool | Signal | Notes |
 |---|---|---|
 | Screen Sharing / VNC | An `ESTABLISHED` TCP connection on the local VNC port | The port is looked up in `/etc/services` (`vnc-server` / `rfb`), the same way `com.apple.screensharing` does, so a custom port is picked up automatically; it falls back to 5900. Third-party VNC servers with their own port setting are not detected |
-| UU Remote | Its host process `UURemote.app/.../UURemoteServer` holds ≥ 3 UDP sockets, on two checks in a row | On one machine: 5–305 UDP during a session (the TCP count varies, sometimes only 1), and 0 UDP when idle, with occasional brief blips of 1. This is UU's current, undocumented behavior and may change with UU updates |
+| UU Remote | The host process `UURemoteServer` holds an active `PreventUserIdleDisplaySleep` assertion named `UURemote Disable Display Sleep`, or has ≥ 3 UDP sockets on two consecutive checks | UU 4.51 can use a single UDP socket both during a session and while idle. The generic `Wake Up Display` request can outlast a session and is ignored. These signals are undocumented and may change with UU updates |
 
 State changes are logged to `~/Library/Logs/RemoteCurtain.log` (menu → Open log…), which helps diagnose false detections.
 
-Detection runs every 2 s with `netstat`, `pgrep` and `lsof`. It costs well under 0.1% CPU.
+Detection runs every 2 s with `netstat`, `pgrep` and `lsof`. When UU detection is enabled and the host process is running, RemoteCurtain also checks its power assertions via IOKit. If the lookup fails, the UDP rule still applies.
 
 In Screen Sharing **High Performance** mode, macOS streams a virtual display and the physical displays go offline. RemoteCurtain leaves virtual displays alone, because blacking them out would black out the remote view too.
 

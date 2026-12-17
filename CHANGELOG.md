@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Fixed
+- UU Remote: Auto mode could miss a session with just one UDP socket. RemoteCurtain now also checks the host's display sleep assertion and keeps the existing two-check UDP fallback.
+
 ## [0.2.3] - 2026-12-11
 
 ### Fixed

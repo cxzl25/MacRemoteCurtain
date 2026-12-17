@@ -10,7 +10,8 @@ RemoteCurtain is a macOS menu-bar app. It blacks out the Mac's **physical** disp
 
 | Path | Purpose |
 |---|---|
-| `Sources/main.swift` | Everything except the glyph: config, detection, blackout, menu, hotkey. It is the only file allowed to have top-level code |
+| `Sources/main.swift` | Config, detection, blackout, menu, hotkey. The only app source with top-level code |
+| `Sources/UUDetection.swift` | UU assertion matching and session detection. Tested independently in `Tests/main.swift` |
 | `Sources/LoginItem.swift` | Launch at login: `SMAppService.mainApp` (macOS 13+), LaunchAgent fallback. Off by default, never prompted |
 | `Sources/Glyph.swift` | `curtainGlyph(state:)`, the menu-bar icon. `scripts/menubar-preview` uses it too |
 | `Resources/Info.plist` | Bundle metadata. `__VERSION__` is replaced at build time |
@@ -45,7 +46,7 @@ The local machine may only have Command Line Tools. Then `--universal` fails on 
 - **Restore the user's gamma.** Save each display's table before zeroing it and write it back afterwards, so f.lux / Night Shift keep their tint. Fall back to `CGDisplayRestoreColorSyncSettings()`.
 - **f.lux rewrites gamma every 2 s** (measured), which makes a gamma blackout flicker. `Flux.pause()` sends `SIGSTOP` to `org.herf.Flux` during a gamma blackout, and `Flux.resume()` sends `SIGCONT` afterwards. The paused pids are stored in defaults (`fluxStopped`) and resumed at launch, so a killed RemoteCurtain can't leave f.lux frozen past its next start. Restore gamma *before* resuming f.lux.
 - **VNC port** comes from `/etc/services` via `getservbyname("vnc-server" | "rfb")`, which is how `com.apple.screensharing` gets it. Don't hard-code 5900.
-- **UU detection** counts sockets on `UURemote.app/Contents/Helpers/UURemoteServer`. A session means ≥ 3 UDP sockets, on 2 checks in a row. Observed on one machine: 5–305 UDP / 1–11 TCP in a session (UU can switch transport mid-session and drop to 1 TCP, so don't require TCP), and 0 UDP / 1 TCP idle with occasional single-UDP blips lasting a minute or two. Plain "any UDP" caused false blackouts. `nettop` traffic would be a cleaner signal but takes 13–30 s per call, too slow for the 2 s tick. This is undocumented behavior, so keep it easy to switch off.
+- **UU detection** checks the host PIDs from `UURemote.app/Contents/Helpers/UURemoteServer`. Only the server's active `PreventUserIdleDisplaySleep` assertion named `UURemote Disable Display Sleep` counts. Ignore `Wake Up Display`, which can linger after disconnect. Keep ≥ 3 UDP sockets on 2 consecutive checks as an independent fallback. UU 4.51 can have 1 UDP socket both idle and in session. TCP can drop to 1 during a session. Earlier measurements saw 5–305 UDP sockets during sessions. A `nettop` traffic check took 13–30 s per call, too slow for the 2 s tick. These signals are undocumented, so keep detection easy to switch off.
 - **Log** state changes (not every tick) to `~/Library/Logs/RemoteCurtain.log` with the counts that drove the decision.
 - **Hotkey** ⌃⌥⌘B uses Carbon `RegisterEventHotKey`, which needs no Accessibility permission.
 - **Every user-facing string uses `L("中文", "English")`.** The menu follows the system language.
@@ -67,7 +68,15 @@ The local machine may only have Command Line Tools. Then `--universal` fails on 
 
 ## Testing
 
-There are no automated tests, so verify by hand:
+Run the UU detection tests without launching the app (use `x86_64-apple-macos10.15` on Intel):
+
+```bash
+mkdir -p build
+xcrun swiftc -target arm64-apple-macos11 Sources/UUDetection.swift Tests/main.swift -o build/test-uu
+build/test-uu
+```
+
+Manual checks:
 - Detection without blacking out the screen: `netstat -an -p tcp | grep ESTABLISHED` (VNC port), and `lsof -nP -a -p $(pgrep -f UURemote.app/Contents/Helpers/UURemoteServer) -i UDP`.
 - Blackout itself: connect from another device and check that the remote view is normal and the local screen is black. Running a blackout locally blinds whoever is at the machine. ⌃⌥⌘B exits.
 - Tested so far: macOS 26 (Apple Silicon) with Screen Sharing (standard and High Performance) and UU, and macOS 12.7 (Intel) with Screen Sharing (gamma only).
